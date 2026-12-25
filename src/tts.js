@@ -1,5 +1,6 @@
-// tts.js：真实调用百炼 CosyVoice v2 合成 MP3
+// tts.js：真实调用百炼 TTS 合成 MP3（默认模型/音色以 src/config.js 为准；童话路径显式传 cosyvoice-v2）
 // 端点：旧网关 /api/v1/services/audio/tts/SpeechSynthesizer（已验证 200）
+// 正常使用百炼 TTS；缺少 Key 或请求失败时由代码回退为占位结果。
 // 每句 ffprobe 取时长；失败最多重试一次；Key 只放 header，不回显。
 const fs = require('fs');
 const path = require('path');

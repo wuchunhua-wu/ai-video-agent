@@ -1,5 +1,6 @@
 // script.js：真实调用百炼文本模型生成四镜分镜脚本
-// 四句旁白固定；模型返回解析失败或报错时才回退内置模板。
+// 默认使用 DDL 四句固定旁白；也可传入自定义旁白（最多 4 句）。
+// 模型返回解析失败或报错时按传入旁白回退；自定义旁白不会被固定 DDL 文案覆盖。
 const config = require('./config');
 
 // 固定四句旁白（用户指定，《DDL 拖延症反转》）
@@ -20,8 +21,37 @@ const FALLBACK_SCRIPT = [
 
 const ENDPOINT = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
 
-// 真实调用文本模型：让它返回四镜 JSON（短标题、图形类型），旁白用传入的固定句
+// 规范化旁白：未传或为空时沿用 DDL 默认四句；最多 4 句（四镜模板）
+function resolveNarrations(narrations) {
+  if (!Array.isArray(narrations) || narrations.length === 0) return FIXED_NARRATIONS;
+  const lines = narrations.map(s => String(s).trim()).filter(Boolean);
+  if (lines.length === 0) return FIXED_NARRATIONS;
+  if (lines.length > 4) throw new Error(`当前四镜模板最多支持 4 句旁白（实际 ${lines.length} 句）`);
+  return lines;
+}
+
+// 自定义旁白回退时的基础短标题：取句子前 4 个有效字符
+function titleFromNarration(text, index) {
+  const clean = String(text || '').replace(/[，。！？、；：,.!?;:\s—…“”"'‘’（）()《》【】]/g, '');
+  return clean ? clean.slice(0, 4) : `镜${index + 1}`;
+}
+
+// 本地回退脚本：默认旁白保持原 DDL 模板；自定义旁白使用传入句子生成基础 title/narration/visual
+function buildFallbackScript(narrations = FIXED_NARRATIONS) {
+  const lines = resolveNarrations(narrations);
+  const isFixed = lines.length === FIXED_NARRATIONS.length &&
+    lines.every((line, i) => line === FIXED_NARRATIONS[i]);
+  if (isFixed) return FALLBACK_SCRIPT;
+  return lines.map((narration, i) => ({
+    title: titleFromNarration(narration, i),
+    narration,
+    visual: FALLBACK_SCRIPT[i % FALLBACK_SCRIPT.length].visual,
+  }));
+}
+
+// 真实调用文本模型：让它返回对应镜数的 JSON（短标题），旁白使用传入的句子
 async function callTextModel(topic, narrations) {
+  const narrationLines = narrations.map((n, i) => `${i + 1}. ${n}`).join('\n');
   const body = {
     model: config.TEXT_MODEL,
     messages: [
@@ -30,9 +60,9 @@ async function callTextModel(topic, narrations) {
         role: 'user',
         content:
           `主题："${topic}"\n` +
-          `四句旁白已固定，依次为：\n1. ${narrations[0]}\n2. ${narrations[1]}\n3. ${narrations[2]}\n4. ${narrations[3]}\n` +
+          `旁白共 ${narrations.length} 句，依次为：\n${narrationLines}\n` +
           `请为每句生成：title（2-4字短标题）。\n` +
-          `输出 JSON 数组，4 个对象，形如 [{"title":"语音合成"}, ...]。narration 用上面固定的旁白原文，不要改写。`,
+          `输出 JSON 数组，${narrations.length} 个对象，形如 [{"title":"语音合成"}, ...]。narration 用上面给出的旁白原文，不要改写。`,
       },
     ],
     temperature: 0.5,
@@ -62,33 +92,36 @@ function parseModelJson(content, narrations) {
   let s = content.trim();
   s = s.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
   const arr = JSON.parse(s); // 解析失败会抛错，由上层捕获
-  if (!Array.isArray(arr) || arr.length !== 4) {
-    throw new Error(`返回不是 4 个对象的数组（实际 ${Array.isArray(arr) ? arr.length : '非数组'}）`);
+  if (!Array.isArray(arr) || arr.length !== narrations.length) {
+    throw new Error(`返回不是 ${narrations.length} 个对象的数组（实际 ${Array.isArray(arr) ? arr.length : '非数组'}）`);
   }
-  // 用固定旁白 + 固定图形类型组装成标准结构
+  const fallback = buildFallbackScript(narrations);
+  // 用传入旁白 + 对应图形类型组装成标准结构
   return arr.map((item, i) => ({
-    title: String(item.title || FALLBACK_SCRIPT[i].title),
+    title: String((item && item.title) || fallback[i].title),
     narration: narrations[i],
-    visual: FALLBACK_SCRIPT[i].visual, // 图形类型固定（与分镜模板对应）
+    visual: fallback[i].visual,
   }));
 }
 
-// 生成脚本：真实调用一次，失败/解析错才回退内置模板
-// narrations 可选：默认用原四句；换素材时传入新的四句旁白
-async function generateScript(topic, narrations = FIXED_NARRATIONS) {
+// 生成脚本：真实调用一次，失败/解析错才回退本地脚本
+// narrations 可选：默认用 DDL 原四句；传入自定义旁白时，模型与本地回退均使用这些句子
+async function generateScript(topic, narrations) {
+  const lines = resolveNarrations(narrations);
+  const fallback = buildFallbackScript(lines);
   if (!config.DASHSCOPE_KEY) {
-    console.warn('[script] DASHSCOPE_API_KEY 为空，回退内置模板');
-    return FALLBACK_SCRIPT;
+    console.warn('[script] DASHSCOPE_API_KEY 为空，回退本地脚本');
+    return fallback;
   }
   try {
     console.log('[script] 真实调用文本模型 ...');
-    const script = await callTextModel(topic, narrations);
+    const script = await callTextModel(topic, lines);
     console.log('[script] 模型返回解析成功');
     return script;
   } catch (e) {
-    console.warn(`[script] 已回退模板（${e.message}）`);
-    return FALLBACK_SCRIPT;
+    console.warn(`[script] 已回退本地脚本（${e.message}）`);
+    return fallback;
   }
 }
 
-module.exports = { generateScript, FALLBACK_SCRIPT, FIXED_NARRATIONS };
+module.exports = { generateScript, buildFallbackScript, FALLBACK_SCRIPT, FIXED_NARRATIONS };
