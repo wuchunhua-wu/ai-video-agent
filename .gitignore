@@ -5,16 +5,24 @@
 # 依赖
 node_modules/
 
-# 媒体产物（视频/音频/抽帧）
+# 媒体产物（视频/音频/成片/抽帧）——不入库
 *.mp3
 *.wav
 *.mp4
-*.png
 renders/
 audio/
 
+# 角色立绘透明 PNG 保留入库（assets/characters），其余 PNG 产物不入库
+!assets/characters/
+!assets/characters/*.png
+
 # HyperFrames 缓存与状态
 .hyperframes/
+
+# 临时与缓存
+.tmp/
+.cache/
+tools/
 
 # 日志与安装包
 *.log
