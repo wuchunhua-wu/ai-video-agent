@@ -1,4 +1,4 @@
-// pipeline.js：编排顺序 脚本→分镜→配音占位→渲染，并做错误处理
+// pipeline.js：编排顺序 脚本→分镜→TTS配音→实测时长→HyperFrames渲染，并做错误处理
 const { generateScript } = require('./script');
 const { writeIndexHtml } = require('./storyboard');
 const { synthesizeAll } = require('./tts');
@@ -31,10 +31,10 @@ async function run(topic, outputName = 'storyboard.mp4', narrations) {
   const htmlPath = writeIndexHtml(script);
   console.log(`[2/4] 写入 ${htmlPath}`);
 
-  // 3) TTS 占位
-  console.log('\n[3/4] 配音占位（鉴权未通，无声）...');
+  // 3) TTS 配音；无 Key 或合成失败时由 tts 模块返回占位结果
+  console.log('\n[3/4] TTS 配音 ...');
   const audioResults = await synthesizeAll(script);
-  audioResults.forEach(a => console.log(`   s${a.index}: ${a.duration}s 占位${a.file ? ' -> ' + a.file : ''}`));
+  audioResults.forEach(a => console.log(`   s${a.index}: ${Number.isFinite(a.duration) ? `${a.duration}s` : '时长未知'}${a.placeholder ? '（占位/未生成音频）' : ''}${a.file ? ` -> ${a.file}` : ''}`));
 
   // 4) 渲染
   console.log('\n[4/4] HyperFrames 渲染 ...');
