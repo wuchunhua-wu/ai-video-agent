@@ -2,20 +2,20 @@
 // 四句旁白固定；模型返回解析失败或报错时才回退内置模板。
 const config = require('./config');
 
-// 固定四句旁白（用户指定）
+// 固定四句旁白（用户指定，《DDL 拖延症反转》）
 const FIXED_NARRATIONS = [
-  '一句话要念出来，交给语音合成。',
-  '它照着稿子读，不会接着你的话往下聊。',
-  '另一种叫双工模型：它会边听边回应，你插话时还会停下来。',
-  '一个像播音员，一个像面试官。',
+  '作业刚发下来，我心想：时间还多，先玩一会儿。',
+  '于是刷手机、发呆、收拾桌面，就是没打开文档。',
+  '直到截止前一晚我才慌了，键盘都快敲出火星子。',
+  '终于在最后一分钟提交——下次，我一定不拖了。',
 ];
 
 // 内置模板（回退用）：短标题 + 图形类型 + 固定旁白
 const FALLBACK_SCRIPT = [
-  { title: '语音合成', narration: FIXED_NARRATIONS[0], visual: 'wave-single' },
-  { title: '单向朗读', narration: FIXED_NARRATIONS[1], visual: 'flow-arrow' },
-  { title: '双工对话', narration: FIXED_NARRATIONS[2], visual: 'wave-dual' },
-  { title: '角色对照', narration: FIXED_NARRATIONS[3], visual: 'role-cards' },
+  { title: '先玩会儿', narration: FIXED_NARRATIONS[0], visual: 'desk-relax' },
+  { title: '继续摸鱼', narration: FIXED_NARRATIONS[1], visual: 'desk-procrastinate' },
+  { title: '通宵赶工', narration: FIXED_NARRATIONS[2], visual: 'desk-panic' },
+  { title: '终于提交', narration: FIXED_NARRATIONS[3], visual: 'desk-submit' },
 ];
 
 const ENDPOINT = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';

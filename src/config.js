@@ -29,5 +29,8 @@ module.exports = {
   FPS: 30,
   // 草稿每镜时长（TTS 解封后按实测替换）
   SHOT_DURATION: 4,
+  // 《DDL 拖延症反转》实测音频时长（ddl_s1~s4.mp3）与句间停顿 0.3s：总长 18.804s
+  SHOT_TIMINGS: [4.296, 4.704, 4.848, 4.056],
+  SHOT_GAP: 0.3,
   DASHSCOPE_KEY: process.env.DASHSCOPE_API_KEY || '',
 };
