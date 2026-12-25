@@ -1,7 +1,26 @@
+# 密钥与本地配置
 .env
+.env.local
+
+# 依赖
 node_modules/
+
+# 媒体产物（视频/音频/抽帧）
 *.mp3
 *.wav
 *.mp4
-dist/
-.cache/
+*.png
+renders/
+audio/
+
+# HyperFrames 缓存与状态
+.hyperframes/
+
+# 日志与安装包
+*.log
+*.msi
+*.zip
+
+# 系统
+.DS_Store
+Thumbs.db
