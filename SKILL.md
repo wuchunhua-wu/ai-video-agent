@@ -60,3 +60,25 @@ DASHSCOPE_API_KEY=（在 .env，不入库）
 
 - `src/tts.js` 的 `synthesize()` 当前返回占位（不真调），鉴权解封后改为真实 DashScope TTS HTTP 调用
 - `src/pipeline.js` 在拿到真实音频时长后，重排 `index.html` 的 `data-start`/`data-duration` 再渲染
+
+## 复用验收
+
+换一套素材（不同主题 + 不同四句旁白）走一遍 pipeline，验证链路不断。
+
+### 验收素材 1：TTS 与双工语音的区别（原题）
+- 旁白四句（固定）：语音合成 / 单向朗读 / 双工对话 / 角色对照
+- 模型生成短标题：语音合成 / 照稿朗读 / 双工语音 / 角色对比
+- 产物：`renders/storyboard.mp4`，1280×720，30fps，16.000s，480 帧
+
+### 验收素材 2：一次 Git 提交是怎么被保存的（换素材）
+- 旁白四句（自定义）：
+  1. 先看见改动：你改了文件，Git 先在工作区里看见变化。
+  2. 挑选并打包：先放进暂存区，再让提交拍下快照。
+  3. 写进历史：每个提交都有编号、作者、时间和说明。
+  4. 随时可回看：快照留在本地仓库，可以随时回看。
+- 模型生成短标题：看见改动 / 挑选打包 / 写进历史 / 随时回看（均为模型返回，非模板）
+- 产物：`renders/git-commit-storyboard.mp4`，1280×720，30fps，16.000s，480 帧
+- 结论：**换素材后链路不断**，文本模型真实生成新短标题，无声渲染正常，原 `storyboard.mp4` 未被覆盖
+
+### 复用方式
+在 `pipeline.run(topic, outputName, narrations)` 第三参数传入新四句旁白数组即可；`src/script.js` 的 `generateScript(topic, narrations)` 已支持自定义旁白。

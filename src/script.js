@@ -20,8 +20,8 @@ const FALLBACK_SCRIPT = [
 
 const ENDPOINT = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
 
-// 真实调用文本模型：让它返回四镜 JSON（短标题、图形类型、底部字幕）
-async function callTextModel(topic) {
+// 真实调用文本模型：让它返回四镜 JSON（短标题、图形类型），旁白用传入的固定句
+async function callTextModel(topic, narrations) {
   const body = {
     model: config.TEXT_MODEL,
     messages: [
@@ -30,9 +30,9 @@ async function callTextModel(topic) {
         role: 'user',
         content:
           `主题："${topic}"\n` +
-          `四句旁白已固定，依次为：\n1. ${FIXED_NARRATIONS[0]}\n2. ${FIXED_NARRATIONS[1]}\n3. ${FIXED_NARRATIONS[2]}\n4. ${FIXED_NARRATIONS[3]}\n` +
-          `请为每句生成：title（2-4字短标题）、visual（图形类型，取值仅 wave-single / flow-arrow / wave-dual / role-cards 之一）。\n` +
-          `输出 JSON 数组，4 个对象，形如 [{"title":"语音合成","visual":"wave-single"}, ...]。narration 用上面固定的旁白原文，不要改写。`,
+          `四句旁白已固定，依次为：\n1. ${narrations[0]}\n2. ${narrations[1]}\n3. ${narrations[2]}\n4. ${narrations[3]}\n` +
+          `请为每句生成：title（2-4字短标题）。\n` +
+          `输出 JSON 数组，4 个对象，形如 [{"title":"语音合成"}, ...]。narration 用上面固定的旁白原文，不要改写。`,
       },
     ],
     temperature: 0.5,
@@ -54,34 +54,35 @@ async function callTextModel(topic) {
 
   const json = await resp.json();
   const content = json?.choices?.[0]?.message?.content || '';
-  return parseModelJson(content);
+  return parseModelJson(content, narrations);
 }
 
 // 解析模型返回的 JSON（容错：去掉 markdown 代码块围栏）
-function parseModelJson(content) {
+function parseModelJson(content, narrations) {
   let s = content.trim();
   s = s.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
   const arr = JSON.parse(s); // 解析失败会抛错，由上层捕获
   if (!Array.isArray(arr) || arr.length !== 4) {
     throw new Error(`返回不是 4 个对象的数组（实际 ${Array.isArray(arr) ? arr.length : '非数组'}）`);
   }
-  // 用固定旁白组装成标准结构
+  // 用固定旁白 + 固定图形类型组装成标准结构
   return arr.map((item, i) => ({
     title: String(item.title || FALLBACK_SCRIPT[i].title),
-    narration: FIXED_NARRATIONS[i], // 旁白固定，不采用模型改写
+    narration: narrations[i],
     visual: FALLBACK_SCRIPT[i].visual, // 图形类型固定（与分镜模板对应）
   }));
 }
 
 // 生成脚本：真实调用一次，失败/解析错才回退内置模板
-async function generateScript(topic) {
+// narrations 可选：默认用原四句；换素材时传入新的四句旁白
+async function generateScript(topic, narrations = FIXED_NARRATIONS) {
   if (!config.DASHSCOPE_KEY) {
     console.warn('[script] DASHSCOPE_API_KEY 为空，回退内置模板');
     return FALLBACK_SCRIPT;
   }
   try {
     console.log('[script] 真实调用文本模型 ...');
-    const script = await callTextModel(topic);
+    const script = await callTextModel(topic, narrations);
     console.log('[script] 模型返回解析成功');
     return script;
   } catch (e) {

@@ -11,14 +11,14 @@ const HARNESS_ADAPTER = {
   render: render.render, // 未来换成 harness 调用
 };
 
-async function run(topic, outputName = 'storyboard.mp4') {
+async function run(topic, outputName = 'storyboard.mp4', narrations) {
   console.log(`\n=== pipeline 开始：主题 "${topic}" ===\n`);
 
   // 1) 脚本（失败回退内置模板，不无限重试）
   console.log('[1/4] 生成脚本 ...');
   let script;
   try {
-    script = await generateScript(topic);
+    script = await generateScript(topic, narrations);
   } catch (e) {
     console.error('[1/4] 脚本生成失败：', e.message);
     process.exit(1);
