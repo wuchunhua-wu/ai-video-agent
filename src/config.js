@@ -18,8 +18,10 @@ module.exports = {
   },
   // 模型配置（可替换环节）
   TEXT_MODEL: 'deepseek-v4.1-flash',
-  TTS_MODEL: 'qwen-audio-3.1-tts-flash',
-  TTS_VOICE: 'longanhuan_v3.1',
+  // TTS 配置：鉴权解封后再接入真实合成（当前不发 TTS 请求）
+  TTS_MODEL: 'qwen-audio-3.1-tts-plus',           // 默认 TTS 模型（手册参考）
+  TTS_VOICE: 'longanlingxin_v3.1',                // 默认音色：龙安灵心
+  TTS_VOICE_ALT: 'longanhuan_v3.1',              // 备用音色常量：龙安欢，供后续切换
   TTS_ENDPOINT: 'https://dashscope.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer',
   // 画布
   WIDTH: 1280,
