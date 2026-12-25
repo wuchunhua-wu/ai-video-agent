@@ -1,81 +1,81 @@
-// tts.js：真实调百炼 TTS 合成 MP3
-// 端点：旧网关（已验证 200）；模型/音色取 config；每句 ffprobe 量时长；失败最多重试一次。
+// tts.js：真实调用百炼 CosyVoice v2 合成 MP3
+// 端点：旧网关 /api/v1/services/audio/tts/SpeechSynthesizer（已验证 200）
+// 每句 ffprobe 取时长；失败最多重试一次；Key 只放 header，不回显。
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 const config = require('./config');
 
 const AUDIO_DIR = path.join(config.ROOT, 'audio');
-const FFPROBE = config.ENV.HYPERFRAMES_FFPROBE_PATH;
 
-// 真实合成一句：返回 { index, text, voice, file, duration }
-async function synthesizeOnce(text, index, voice) {
+function ffprobeDuration(file) {
+  return new Promise((resolve) => {
+    execFile(config.ENV.HYPERFRAMES_FFPROBE_PATH,
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', file],
+      (err, stdout) => resolve(err ? NaN : parseFloat(stdout.trim())));
+  });
+}
+
+// 合成一句：text -> 写 mp3 -> 返回 {file, duration}
+// voice 可选：默认 config.TTS_VOICE；切换音色传 config.TTS_VOICE_ALT
+async function synthesize(text, index, voice = config.TTS_VOICE) {
+  if (!config.DASHSCOPE_KEY) {
+    console.warn(`[tts] 第 ${index} 句：DASHSCOPE_API_KEY 为空，跳过`);
+    return { index, text, duration: NaN, file: null, placeholder: true };
+  }
+
   const body = {
     model: config.TTS_MODEL,
     input: { text, voice, format: 'mp3', sample_rate: 24000 },
   };
 
-  const resp = await fetch(config.TTS_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Authorization': 'bearer ' + config.DASHSCOPE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!resp.ok) {
-    const t = await resp.text();
-    throw new Error(`HTTP ${resp.status} ${resp.statusText}: ${t.slice(0, 300)}`);
-  }
-  const json = await resp.json();
-  const audioUrl = json?.output?.audio?.url;
-  if (!audioUrl) throw new Error('返回体缺 output.audio.url');
-
-  // 下载 mp3
-  const audioResp = await fetch(audioUrl);
-  if (!audioResp.ok) throw new Error(`下载音频失败 HTTP ${audioResp.status}`);
-  const buf = Buffer.from(await audioResp.arrayBuffer());
-
-  const file = path.join(AUDIO_DIR, `s${index}_${voice}.mp3`);
-  fs.writeFileSync(file, buf);
-  return file;
-}
-
-// ffprobe 取时长（秒）
-function probeDuration(file) {
-  return new Promise((resolve, reject) => {
-    execFile(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', file],
-      { shell: false }, (err, stdout) => {
-        if (err) return reject(new Error(`ffprobe 失败: ${err.message}`));
-        resolve(parseFloat(stdout.trim()));
-      });
-  });
-}
-
-// 合成一句（含最多一次重试）
-async function synthesize(text, index, voice = config.TTS_VOICE) {
-  if (!fs.existsSync(AUDIO_DIR)) fs.mkdirSync(AUDIO_DIR, { recursive: true });
+  // 最多尝试两次（首次 + 一次重试）
+  let lastErr = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const file = await synthesizeOnce(text, index, voice);
-      const duration = await probeDuration(file);
-      console.log(`[tts] s${index} (${voice}) 合成成功 -> ${file} (${duration.toFixed(2)}s)`);
-      return { index, text, voice, file, duration, placeholder: false };
-    } catch (e) {
-      console.warn(`[tts] s${index} 第 ${attempt} 次失败: ${e.message}`);
-      if (attempt === 2) {
-        console.warn(`[tts] s${index} 已重试一次仍失败，留占位 ${config.SHOT_DURATION}s`);
-        return { index, text, voice, file: null, duration: config.SHOT_DURATION, placeholder: true };
+      console.log(`[tts] 第 ${index} 句（音色=${voice}，尝试 ${attempt}/2）...`);
+      const resp = await fetch(config.TTS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'bearer ' + config.DASHSCOPE_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) {
+        const t = await resp.text();
+        throw new Error(`HTTP ${resp.status}: ${t.slice(0, 200)}`);
       }
+      const json = await resp.json();
+      const url = json?.output?.audio?.url;
+      if (!url) throw new Error('返回缺 output.audio.url');
+
+      // 下载音频到本地
+      if (!fs.existsSync(AUDIO_DIR)) fs.mkdirSync(AUDIO_DIR, { recursive: true });
+      const file = path.join(AUDIO_DIR, `s${index}_${voice}.mp3`);
+      const audioResp = await fetch(url);
+      if (!audioResp.ok) throw new Error(`下载音频 HTTP ${audioResp.status}`);
+      const buf = Buffer.from(await audioResp.arrayBuffer());
+      fs.writeFileSync(file, buf);
+
+      const duration = await ffprobeDuration(file);
+      console.log(`[tts] 第 ${index} 句完成：${file} (${(duration || 0).toFixed(2)}s, ${buf.length} bytes)`);
+      return { index, text, duration, file, voice, placeholder: false };
+    } catch (e) {
+      lastErr = e;
+      console.warn(`[tts] 第 ${index} 句尝试 ${attempt} 失败：${e.message}`);
     }
   }
+  console.error(`[tts] 第 ${index} 句最终失败（已重试一次）：${lastErr.message}`);
+  return { index, text, duration: NaN, file: null, voice, placeholder: true, error: lastErr.message };
 }
 
-// 批量合成四句（支持指定音色数组，与 script 对齐）
-async function synthesizeAll(script, voices) {
-  const voiceList = voices || script.map(() => config.TTS_VOICE);
+async function synthesizeAll(script, voice = config.TTS_VOICE) {
   const results = [];
   for (let i = 0; i < script.length; i++) {
-    results.push(await synthesize(script[i].narration, i + 1, voiceList[i]));
+    results.push(await synthesize(script[i].narration, i + 1, voice));
   }
   return results;
 }
 
-module.exports = { synthesize, synthesizeAll, probeDuration, AUDIO_DIR };
+module.exports = { synthesize, synthesizeAll, AUDIO_DIR, ffprobeDuration };
