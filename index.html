@@ -2,264 +2,89 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<title>TTS 与双工语音的区别 - 无声分镜骨架 v2</title>
+<title>语音合成</title>
 <style>
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    background: #0f172a;
-    overflow: hidden;
-    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
-  }
-  .composition {
-    position: relative;
-    width: 1280px;
-    height: 720px;
-    overflow: hidden;
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  }
-  .clip {
-    position: absolute;
-    inset: 0;
-  }
-
-  /* ---- 三层布局：标题（上）/ 图形（中）/ 字幕（下安全区）---- */
-  .title {
-    position: absolute;
-    top: 110px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 64px;
-    font-weight: 700;
-    color: #f8fafc;
-    letter-spacing: 8px;
-    text-shadow: 0 4px 24px rgba(0,0,0,0.45);
-  }
-  .stage {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 32px;
-  }
-
-  /* 单向声波条（镜 1）：一组竖条，居中 */
-  .wave-single {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 90px;
-  }
-  .wave-single span {
-    display: block;
-    width: 8px;
-    border-radius: 4px;
-    background: #38bdf8;
-  }
-
-  /* 双向声波（镜 3）：左右各一组，中间是 ↔，形态与镜 1 明显不同 */
-  .wave-dual {
-    display: flex;
-    align-items: center;
-    gap: 40px;
-    height: 90px;
-  }
-  .wave-dual .side {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .wave-dual .side span {
-    display: block;
-    width: 7px;
-    border-radius: 3px;
-  }
-  .wave-dual .left span  { background: #34d399; }  /* 用户侧：绿 */
-  .wave-dual .right span { background: #38bdf8; }  /* 模型侧：蓝 */
-  .wave-dual .mid {
-    font-size: 48px;
-    color: #f8fafc;
-    padding: 0 8px;
-  }
-
-  /* 单向箭头行（镜 2） */
-  .flow-row {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    font-size: 40px;
-    color: #38bdf8;
-  }
-  .no-back {
-    font-size: 30px;
-    color: #f87171;
-    letter-spacing: 2px;
-  }
-
-  /* 角色卡片（镜 4） */
-  .role-cards {
-    display: flex;
-    gap: 80px;
-    align-items: center;
-  }
-  .role-card {
-    width: 280px;
-    padding: 32px 24px;
-    border-radius: 16px;
-    text-align: center;
-    background: rgba(56,189,248,0.12);
-    border: 2px solid #38bdf8;
-  }
-  .role-card.right {
-    background: rgba(52,211,153,0.12);
-    border-color: #34d399;
-  }
-  .role-card .role-name {
-    font-size: 36px;
-    font-weight: 700;
-    color: #f8fafc;
-    margin-bottom: 8px;
-  }
-  .role-card .role-desc {
-    font-size: 20px;
-    color: #94a3b8;
-  }
-
-  /* 底部字幕（安全区） */
-  .subtitle {
-    position: absolute;
-    left: 50%;
-    bottom: 56px;
-    transform: translateX(-50%);
-    max-width: 1080px;
-    padding: 10px 24px;
-    border-radius: 10px;
-    background: rgba(15,23,42,0.78);
-    color: #fde68a;
-    font-size: 26px;
-    line-height: 1.5;
-    text-align: center;
-    letter-spacing: 1px;
-    white-space: nowrap;
-  }
+  html,body{margin:0;padding:0;width:100%;height:100%;background:#0f172a;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;}
+  .composition{position:relative;width:1280px;height:720px;overflow:hidden;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);}
+  .clip{position:absolute;inset:0;}
+  .title{position:absolute;top:110px;left:50%;transform:translateX(-50%);font-size:64px;font-weight:700;color:#f8fafc;letter-spacing:8px;text-shadow:0 4px 24px rgba(0,0,0,0.45);}
+  .stage{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:32px;}
+  .wave-single{display:flex;align-items:center;gap:6px;height:90px;}
+  .wave-single span{display:block;width:8px;border-radius:4px;background:#38bdf8;}
+  .wave-dual{display:flex;align-items:center;gap:40px;height:90px;}
+  .wave-dual .side{display:flex;align-items:center;gap:5px;}
+  .wave-dual .side span{display:block;width:7px;border-radius:3px;}
+  .wave-dual .left span{background:#34d399;}
+  .wave-dual .right span{background:#38bdf8;}
+  .wave-dual .mid{font-size:48px;color:#f8fafc;padding:0 8px;}
+  .flow-row{display:flex;align-items:center;gap:18px;font-size:40px;color:#38bdf8;}
+  .no-back{font-size:30px;color:#f87171;letter-spacing:2px;}
+  .role-cards{display:flex;gap:80px;align-items:center;}
+  .role-card{width:280px;padding:32px 24px;border-radius:16px;text-align:center;background:rgba(56,189,248,0.12);border:2px solid #38bdf8;}
+  .role-card.right{background:rgba(52,211,153,0.12);border-color:#34d399;}
+  .role-card .role-name{font-size:36px;font-weight:700;color:#f8fafc;margin-bottom:8px;}
+  .role-card .role-desc{font-size:20px;color:#94a3b8;}
+  .subtitle{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);max-width:1080px;padding:10px 24px;border-radius:10px;background:rgba(15,23,42,0.78);color:#fde68a;font-size:26px;line-height:1.5;text-align:center;letter-spacing:1px;white-space:nowrap;}
 </style>
 <script src="./node_modules/gsap/dist/gsap.min.js"></script>
 </head>
 <body>
-  <div
-    id="root"
-    class="composition"
-    data-composition-id="root"
-    data-width="1280"
-    data-height="720"
-    data-fps="30"
-    data-start="0"
-    data-duration="16"
-    data-track-index="0"
-  >
-
-    <!-- ============ 镜 1（0-4s）：语音合成 ============ -->
+  <div id="root" class="composition" data-composition-id="root" data-width="1280" data-height="720" data-fps="30" data-start="0" data-duration="16" data-track-index="0">
     <div id="scene-1" class="clip" data-start="0" data-duration="4" data-track-index="0">
       <div class="title" id="t1">语音合成</div>
-      <div class="stage">
-        <div class="wave-single" id="g1-wave">
-          <span style="height:20px"></span><span style="height:48px"></span>
-          <span style="height:72px"></span><span style="height:56px"></span>
-          <span style="height:80px"></span><span style="height:40px"></span>
-          <span style="height:60px"></span><span style="height:28px"></span>
-        </div>
-      </div>
+      <div class="stage"><div class="wave-single" id="g1-wave">
+      <span style="height:20px"></span><span style="height:48px"></span>
+      <span style="height:72px"></span><span style="height:56px"></span>
+      <span style="height:80px"></span><span style="height:40px"></span>
+      <span style="height:60px"></span><span style="height:28px"></span>
+    </div></div>
       <div class="subtitle" id="sub-1">一句话要念出来，交给语音合成。</div>
     </div>
 
-    <!-- ============ 镜 2（4-8s）：单向朗读 ============ -->
     <div id="scene-2" class="clip" data-start="4" data-duration="4" data-track-index="0">
       <div class="title" id="t2">单向朗读</div>
-      <div class="stage">
-        <div class="flow-row" id="g2-flow">
-          <span>文字稿</span><span id="g2-arrow">→</span><span>声波</span>
-        </div>
-        <div class="no-back" id="g2-no-back">× 无反向回路</div>
-      </div>
+      <div class="stage"><div class="flow-row" id="g2-flow"><span>文字稿</span><span id="g2-arrow">→</span><span>声波</span></div>
+    <div class="no-back" id="g2-no-back">× 无反向回路</div></div>
       <div class="subtitle" id="sub-2">它照着稿子读，不会接着你的话往下聊。</div>
     </div>
 
-    <!-- ============ 镜 3（8-12s）：双工对话 ============ -->
     <div id="scene-3" class="clip" data-start="8" data-duration="4" data-track-index="0">
       <div class="title" id="t3">双工对话</div>
-      <div class="stage">
-        <div class="wave-dual" id="g3-dual">
-          <div class="side left" id="g3-user">
-            <span style="height:40px"></span><span style="height:60px"></span>
-            <span style="height:72px"></span><span style="height:48px"></span>
-          </div>
-          <div class="mid">↔</div>
-          <div class="side right" id="g3-model">
-            <span style="height:40px"></span><span style="height:64px"></span>
-            <span style="height:80px"></span><span style="height:52px"></span>
-            <span style="height:36px"></span>
-          </div>
-        </div>
-      </div>
+      <div class="stage"><div class="wave-dual" id="g3-dual">
+      <div class="side left" id="g3-user"><span style="height:40px"></span><span style="height:60px"></span><span style="height:72px"></span><span style="height:48px"></span></div>
+      <div class="mid">↔</div>
+      <div class="side right" id="g3-model"><span style="height:40px"></span><span style="height:64px"></span><span style="height:80px"></span><span style="height:52px"></span><span style="height:36px"></span></div>
+    </div></div>
       <div class="subtitle" id="sub-3">另一种叫双工模型：它会边听边回应，你插话时还会停下来。</div>
     </div>
 
-    <!-- ============ 镜 4（12-16s）：角色对照 ============ -->
     <div id="scene-4" class="clip" data-start="12" data-duration="4" data-track-index="0">
       <div class="title" id="t4">角色对照</div>
-      <div class="stage">
-        <div class="role-cards" id="g4-cards">
-          <div class="role-card" id="g4-announcer">
-            <div class="role-name">播音员</div>
-            <div class="role-desc">照着稿念，单向输出</div>
-          </div>
-          <div class="role-card right" id="g4-interviewer">
-            <div class="role-name">面试官</div>
-            <div class="role-desc">边听边应，可被打断</div>
-          </div>
-        </div>
-      </div>
+      <div class="stage"><div class="role-cards">
+      <div class="role-card" id="g4-announcer"><div class="role-name">播音员</div><div class="role-desc">照着稿念，单向输出</div></div>
+      <div class="role-card right" id="g4-interviewer"><div class="role-name">面试官</div><div class="role-desc">边听边应，可被打断</div></div>
+    </div></div>
       <div class="subtitle" id="sub-4">一个像播音员，一个像面试官。</div>
     </div>
-
   </div>
-
 <script>
   const tl = gsap.timeline({ paused: true });
-
-  // ---- 镜 1（0-4s）：标题淡入，单出声波展开 ----
   tl.fromTo("#t1", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out" }, 0.2);
-  tl.fromTo("#g1-wave", { opacity: 0, scaleX: 0.3 }, { opacity: 1, scaleX: 1, duration: 1.2, ease: "power2.out" }, 0.6);
   tl.fromTo("#sub-1", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.1);
-  tl.to(["#t1","#g1-wave","#sub-1"], { opacity: 0, duration: 0.4 }, 3.6);
-
-  // ---- 镜 2（4-8s）：标题淡入，箭头单向流动，红色提示错开层级 ----
+  tl.fromTo("#g1-wave", { opacity: 0, scaleX: 0.3 }, { opacity: 1, scaleX: 1, duration: 1.2, ease: "power2.out" }, 0.6);
   tl.fromTo("#t2", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out" }, 4.2);
+  tl.fromTo("#sub-2", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 4.1);
   tl.fromTo("#g2-flow", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 4.6);
   tl.fromTo("#g2-arrow", { x: -16 }, { x: 16, duration: 0.8, ease: "power2.inOut", repeat: 1, yoyo: true }, 5.0);
   tl.fromTo("#g2-no-back", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 5.6);
-  tl.fromTo("#sub-2", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 4.1);
-  tl.to(["#t2","#g2-flow","#g2-no-back","#sub-2"], { opacity: 0, duration: 0.4 }, 7.6);
-
-  // ---- 镜 3（8-12s）：双向声波，10s 起模型侧（右蓝）收短 ----
   tl.fromTo("#t3", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out" }, 8.2);
-  tl.fromTo("#g3-dual", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 8.6);
-  // 10.0s 起：模型侧声波收短变矮、变淡（模拟"停下来"）；用户侧保持
-  tl.to("#g3-model", { scaleY: 0.3, opacity: 0.5, duration: 0.5, ease: "power2.in" }, 10.0);
   tl.fromTo("#sub-3", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 8.1);
-  tl.to(["#t3","#g3-dual","#sub-3"], { opacity: 0, duration: 0.4 }, 11.6);
-
-  // ---- 镜 4（12-16s）：两卡片对照定格 ----
+  tl.fromTo("#g3-dual", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 8.6);
+  tl.to("#g3-model", { scaleY: 0.3, opacity: 0.5, duration: 0.5, ease: "power2.in" }, 10.0);
   tl.fromTo("#t4", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out" }, 12.2);
+  tl.fromTo("#sub-4", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 12.1);
   tl.fromTo("#g4-announcer", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.8, ease: "power2.out" }, 12.4);
   tl.fromTo("#g4-interviewer", { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.8, ease: "power2.out" }, 12.7);
-  tl.fromTo("#sub-4", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 12.1);
-
   window.__timelines = window.__timelines || {};
   window.__timelines["root"] = tl;
 </script>
