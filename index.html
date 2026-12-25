@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<title>语音合成</title>
+<title>看见改动</title>
 <style>
   html,body{margin:0;padding:0;width:100%;height:100%;background:#0f172a;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;}
   .composition{position:relative;width:1280px;height:720px;overflow:hidden;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);}
@@ -31,40 +31,40 @@
 <body>
   <div id="root" class="composition" data-composition-id="root" data-width="1280" data-height="720" data-fps="30" data-start="0" data-duration="16" data-track-index="0">
     <div id="scene-1" class="clip" data-start="0" data-duration="4" data-track-index="0">
-      <div class="title" id="t1">语音合成</div>
+      <div class="title" id="t1">看见改动</div>
       <div class="stage"><div class="wave-single" id="g1-wave">
       <span style="height:20px"></span><span style="height:48px"></span>
       <span style="height:72px"></span><span style="height:56px"></span>
       <span style="height:80px"></span><span style="height:40px"></span>
       <span style="height:60px"></span><span style="height:28px"></span>
     </div></div>
-      <div class="subtitle" id="sub-1">一句话要念出来，交给语音合成。</div>
+      <div class="subtitle" id="sub-1">先看见改动：你改了文件，Git 先在工作区里看见变化。</div>
     </div>
 
     <div id="scene-2" class="clip" data-start="4" data-duration="4" data-track-index="0">
-      <div class="title" id="t2">单向朗读</div>
+      <div class="title" id="t2">挑选打包</div>
       <div class="stage"><div class="flow-row" id="g2-flow"><span>文字稿</span><span id="g2-arrow">→</span><span>声波</span></div>
     <div class="no-back" id="g2-no-back">× 无反向回路</div></div>
-      <div class="subtitle" id="sub-2">它照着稿子读，不会接着你的话往下聊。</div>
+      <div class="subtitle" id="sub-2">挑选并打包：先放进暂存区，再让提交拍下快照。</div>
     </div>
 
     <div id="scene-3" class="clip" data-start="8" data-duration="4" data-track-index="0">
-      <div class="title" id="t3">双工对话</div>
+      <div class="title" id="t3">写进历史</div>
       <div class="stage"><div class="wave-dual" id="g3-dual">
       <div class="side left" id="g3-user"><span style="height:40px"></span><span style="height:60px"></span><span style="height:72px"></span><span style="height:48px"></span></div>
       <div class="mid">↔</div>
       <div class="side right" id="g3-model"><span style="height:40px"></span><span style="height:64px"></span><span style="height:80px"></span><span style="height:52px"></span><span style="height:36px"></span></div>
     </div></div>
-      <div class="subtitle" id="sub-3">另一种叫双工模型：它会边听边回应，你插话时还会停下来。</div>
+      <div class="subtitle" id="sub-3">写进历史：每个提交都有编号、作者、时间和说明。</div>
     </div>
 
     <div id="scene-4" class="clip" data-start="12" data-duration="4" data-track-index="0">
-      <div class="title" id="t4">角色对照</div>
+      <div class="title" id="t4">随时回看</div>
       <div class="stage"><div class="role-cards">
       <div class="role-card" id="g4-announcer"><div class="role-name">播音员</div><div class="role-desc">照着稿念，单向输出</div></div>
       <div class="role-card right" id="g4-interviewer"><div class="role-name">面试官</div><div class="role-desc">边听边应，可被打断</div></div>
     </div></div>
-      <div class="subtitle" id="sub-4">一个像播音员，一个像面试官。</div>
+      <div class="subtitle" id="sub-4">随时可回看：快照留在本地仓库，可以随时回看。</div>
     </div>
   </div>
 <script>
