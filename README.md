@@ -15,6 +15,8 @@
 
 支持四类素材：**知识科普 / 学校微课 / 分镜小故事 / 广告宣传**。
 
+项目现已支持 **7 镜微童话短片流水线**：按逐句实测配音时长排时间轴，用背景图、角色立绘、表情差分与道具做逐帧合成（缓慢推拉/横移、角色微动作、转场），烧录底部字幕并合成 H.264/AAC 成片。
+
 ## 运行环境
 
 - **Node.js**：>= 22.19
@@ -59,9 +61,27 @@ npx hyperframes render --quality draft --workers 1 -o renders/xxx.mp4
 
 角色立绘（`assets/characters/*.png`，透明底漫剧风半身像）作为素材**入库**；成片、音频、抽帧由 `.gitignore` 排除，不入库。
 
-## 当前成片
+## 当前成片：《小刺猬与暖围巾》
 
-**《DDL 拖延症反转》**（校园小故事）
+**7 镜微童话短片**（秋季森林，果果与栗栗）
+
+- 成片：`renders/fairy-tale.mp4`（不入库），时长 **49.367s**，1280×720、30fps、H.264 + AAC，共 7 个镜头
+- 镜头时长与字幕按每句配音实测时长排布，句间停顿 0.32s，总时长不硬编码；`clips/` 为空时用背景图 + 角色/道具图 + 缓慢推拉横移与角色微动作合成
+- 配音（`cosyvoice-v2`，逐句 MP3，参数以 `audio/fairy-tale/tts_meta.json` 为准）：
+  - 栗栗：`longjin_v2` 龙津（优雅温润男），rate 0.67 / 0.68，pitch 0.96（温柔轻软的少年音）
+  - 果果：`longhua_v2` 龙华（元气甜美女），rate 0.75 / 0.75 / 0.70，pitch 1.0 / 1.0 / 0.98（明亮温暖的少女音）
+  - 旁白：复用 `longhua_v2` 降速降调，rate 0.67 / 0.58，pitch 0.92 / 0.90
+- 字幕：`audio/fairy-tale/fairy-tale.srt`、`audio/fairy-tale/fairy-tale.ass`（白字深棕描边 + 暖棕半透明底条，按句同步）
+- 时间轴：`audio/fairy-tale/timeline.json`（每镜 start/end/duration 与字幕文本）；拼接音轨 `audio/fairy-tale/full_mix.wav`
+- 素材目录：`assets/fairy-tale/`（`backgrounds/` 5 张无水印背景、`characters/` 4 张透明角色差分、`props/` 橡果与落叶小路、`clips/` 预留视频片段目录）
+- 脚本目录：`src/fairy-tale/`
+  - `tts.js`：逐句调用 CosyVoice v2 合成 MP3，ffprobe 取真实时长并写入 `tts_meta.json`
+  - `build_audio_subs.py`：拼接音轨、生成 `timeline.json` 与 SRT/ASS 字幕
+  - `render.py`：Pillow 逐帧合成 7 镜画面与字幕，经 FFmpeg 输出 H.264/AAC 成片，并支持 `--stills` 预览
+
+## 早期版本：《DDL 拖延症反转》
+
+**《DDL 拖延症反转》**（校园小故事，作为迭代过程保留）
 
 - 时长 **18.8s**（1280×720 / 30fps / h264 + aac）
 - 四句旁白（灵心 longanlingxin_v3.1）：作业刚发下来 / 继续摸鱼 / 通宵赶工 / 终于提交
